@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Busca XLSX + Itens (Mobile)</title>
+
+    <!-- XLSX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        /* ======================== BASE ======================== */
+        body {
+            font-family: Arial, sans-serif;
+            padding: 10px;
+            margin: 0;
+            background: #f5f5f5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        input,
+        button {
+            width: 100%;
+            max-width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            box-sizing: border-box;
+            margin-bottom: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            background: white;
+        }
+
+        th,
+        td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            word-break: break-word;
+        }
+
+        /* ======================== ABAS ======================== */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px;
+            background: #ddd;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background: #4caf50;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ======================== IMPORTAÇÃO ======================== */
+        .import-wrapper {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 10px;
+        }
+
+        .import-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #4caf50;
+            color: white;
+            padding: 10px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: none;
+            font-size: 16px;
+        }
+
+        /* ======================== VALORES ======================== */
+        .valor-display {
+            width: 100%;
+            border: 1px solid #aaa;
+            background: #fff;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .qtd-edit {
+            width: 70px;
+            padding: 5px;
+            font-size: 16px;
+        }
+
+        /* ======================== TROCA ======================== */
+        #previewTroca {
+            background: #fff3cd;
+            border: 1px solid #ffeeba;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            display: none;
+        }
+
+        /* ======================== ITENS (CARDS) ======================== */
+        .item-card {
+            background: white;
+            padding: 12px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .item-card-top {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+        }
+
+        .item-name {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .item-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 15px;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .item-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .btn-trocar {
+            background: #0275d8;
+            color: white;
+        }
+
+        .btn-remover {
+            background: #d9534f;
+            color: white;
+        }
+
+        /* ======================== PESQUISA ======================== */
+        .pesq-card {
+            background: white;
+            padding: 12px;
+            border-radius: 12px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 10px;
+        }
+
+        .pesq-top {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Ferramenta</h2>
+
+    <!-- ======================== ABAS ======================== -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="abrirAba('abaPesquisa', this)">🔍 Pesquisa</button>
+        <button class="tab-btn" onclick="abrirAba('abaItens', this)">📦 Itens</button>
+    </div>
+
+    <!-- ======================== ABA PESQUISA ======================== -->
+    <div id="abaPesquisa" class="tab-content active">
+
+        <div id="previewTroca">
+            Substituir item: <b id="previewNome"></b>
+            <button onclick="cancelarTroca()" style="background:red;color:white;width:auto;">X</button>
+        </div>
+
+        <div class="import-wrapper">
+            <label for="fileInput" class="import-btn">📁 Importar XLSX</label>
+            <input type="file" id="fileInput" accept=".xlsx" style="display:none;" />
+        </div>
+
+        <input id="filtroCodigo" placeholder="Código..." />
+        <input id="filtroProduto" placeholder="Produto..." />
+        <input id="filtroPreco" placeholder="Preço..." />
+
+        <p><i>Toque em um item para adicionar.</i></p>
+
+        <div id="resultContainer"></div>
+    </div>
+
+    <!-- ======================== ABA ITENS ======================== -->
+    <div id="abaItens" class="tab-content">
+
+        <h2>Itens</h2>
+
+        <button style="background:#d9534f;color:white;" onclick="confirmarLimparTudo()">🗑️ Limpar tudo</button>
+
+        <div id="itensContainer"></div>
+
+        <h3>Total Geral</h3>
+        <div id="totalGeral" class="valor-display">R$ 0,00</div>
+
+        <h3>Desconto (%)</h3>
+        <input id="descPercent" type="number" min="0" max="100" value="0" />
+
+        <h3>Desconto (R$)</h3>
+        <input id="descValor" type="number" min="0" value="0" />
+
+        <h3>Total Final</h3>
+        <input id="totalFinal" class="valor-display" value="R$ 0,00" />
+    </div>
+
+    <script>
+    /* ======================== STORAGE ======================== */
+    const STORAGE_KEY_PRODUTOS = 'produtos_xlsx_salvos';
+    
+        /* ======================== VARIÁVEIS GLOBAIS ======================== */
+        let produtos = [];
+        let itens = [];
+        let indiceEdicao = null;
+        let ultimoTotalGeral = 0;
+        let debounceTimer = null;
+
+        const descPercentEl = document.getElementById('descPercent');
+        const descValorEl = document.getElementById('descValor');
+        const totalFinalEl = document.getElementById('totalFinal');
+
+        /* ======================== ABAS ======================== */
+        function abrirAba(id, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(id).classList.add('active');
+        }
+
+        /* ======================== FORMATAÇÃO ======================== */
+        function formatarMoeda(v) {
+            let n = parseFloat(String(v).replace(',', '.')) || 0;
+            return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        /* ======================== XLSX ======================== */
+        document.getElementById('fileInput').addEventListener('change', e => {
+            const f = e.target.files[0];
+            if (!f) return;
+
+            const reader = new FileReader();
+            reader.onload = ev => {
+                let wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+                let rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+
+           produtos = rows.map(r => ({
+    codigo: r[0] ? String(r[0]) : '',
+    nome: r[1] ? String(r[1]) : '',
+    preco: r[2] ? String(r[2]) : ''
+}));
+
+// salva no navegador
+localStorage.setItem(STORAGE_KEY_PRODUTOS, JSON.stringify(produtos));
+
+mostrar(produtos);
+alert('Arquivo importado e salvo no navegador ✅');
+            };
+            reader.readAsArrayBuffer(f);
+        });
+
+        /* ======================== FILTRO ======================== */
+        function debounceFiltrar() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => filtrar(), 250);
+        }
+
+        document.querySelectorAll('#filtroCodigo, #filtroProduto, #filtroPreco')
+            .forEach(i => i.addEventListener('input', debounceFiltrar));
+
+        function filtrar() {
+            let cod = filtroCodigo.value.toLowerCase();
+            let prod = filtroProduto.value.toLowerCase();
+            let preco = filtroPreco.value.toLowerCase();
+
+            let termos = prod.split(' ').filter(t => t);
+
+            let filtrados = produtos.filter(p => {
+                return (!cod || p.codigo.toLowerCase() === cod) &&
+                       (!preco || String(p.preco).toLowerCase().includes(preco)) &&
+                       termos.every(t => p.nome.toLowerCase().includes(t));
+            });
+
+            mostrar(filtrados);
+        }
+
+        /* ======================== MOSTRAR PESQUISA ======================== */
+        function mostrar(lista) {
+            let cont = document.getElementById('resultContainer');
+            cont.innerHTML = '';
+
+            lista.forEach(p => {
+                let precoNum = parseFloat(String(p.preco).replace(',', '.')) || 0;
+
+                let card = document.createElement('div');
+                card.className = 'pesq-card';
+
+                card.innerHTML = `
+                    <div class="pesq-top">
+                        <span>Código: ${p.codigo}</span>
+                        <span>${formatarMoeda(precoNum)}</span>
+                    </div>
+                    <div>${p.nome}</div>
+                `;
+
+                card.onclick = () => {
+                    if (indiceEdicao !== null)
+                        substituirItem(indiceEdicao, p.nome, precoNum, p.codigo);
+                    else
+                        adicionarDireto(p.nome, precoNum, p.codigo);
+                };
+
+                cont.appendChild(card);
+            });
+        }
+
+        /* ======================== ITENS ======================== */
+        function adicionarDireto(nome, preco, codigo) {
+            itens.push({ codigo, nome, qtd: 1, valor: preco, total: preco });
+            atualizarTabelaItens();
+            abrirAba('abaItens', document.querySelectorAll('.tab-btn')[1]);
+        }
+
+        function removerItem(i) {
+            if (confirm('Remover item?')) {
+                itens.splice(i, 1);
+                atualizarTabelaItens();
+            }
+        }
+
+        function confirmarLimparTudo() {
+            if (confirm('Limpar tudo?')) {
+                itens = [];
+                atualizarTabelaItens();
+            }
+        }
+
+        function selecionarParaEditar(i) {
+            indiceEdicao = i;
+            previewTroca.style.display = 'block';
+            previewNome.innerText = itens[i].nome;
+            abrirAba('abaPesquisa', document.querySelectorAll('.tab-btn')[0]);
+        }
+
+        function cancelarTroca() {
+            indiceEdicao = null;
+            previewTroca.style.display = 'none';
+        }
+
+        function substituirItem(ind, nome, preco, codigo) {
+            itens[ind].nome = nome;
+            itens[ind].valor = preco;
+            itens[ind].codigo = codigo;
+            itens[ind].total = itens[ind].qtd * preco;
+            cancelarTroca();
+            atualizarTabelaItens();
+            abrirAba('abaItens', document.querySelectorAll('.tab-btn')[1]);
+        }
+
+        /* ======================== TABELA ITENS ======================== */
+        function atualizarTabelaItens() {
+            const cont = document.getElementById('itensContainer');
+            cont.innerHTML = '';
+
+            let total = 0;
+
+            itens.forEach((it, i) => {
+                total += it.total;
+
+                let card = document.createElement('div');
+                card.className = 'item-card';
+
+                card.innerHTML = `
+                    <div class="item-card-top">
+                        <span>Código: ${it.codigo}</span>
+                    </div>
+
+                    <div class="item-name">${it.nome}</div>
+
+                    <div class="item-row">
+                        <span>Valor: ${formatarMoeda(it.valor)}</span>
+                        <span>Total: ${formatarMoeda(it.total)}</span>
+                    </div>
+
+                    <div class="item-row">
+                        <label>Qtd:</label>
+                        <input type="number" class="qtd-edit" value="${it.qtd}" min="1" style="width:80px;" />
+                    </div>
+
+                    <div class="item-actions">
+                        <button class="item-btn btn-trocar" onclick="selecionarParaEditar(${i})">Trocar</button>
+                        <button class="item-btn btn-remover" onclick="removerItem(${i})">Remover</button>
+                    </div>
+                `;
+
+                card.querySelector('.qtd-edit').onchange = e => alterarQuantidade(i, e.target.value);
+
+                cont.appendChild(card);
+            });
+
+            ultimoTotalGeral = total;
+            totalGeral.innerText = formatarMoeda(total);
+            atualizarDesconto(total);
+        }
+
+        function alterarQuantidade(i, q) {
+            q = parseFloat(q) || 1;
+            itens[i].qtd = q;
+            itens[i].total = q * itens[i].valor;
+            atualizarTabelaItens();
+        }
+
+        /* ======================== DESCONTO ======================== */
+        function atualizarDesconto(totalGeral) {
+            totalGeral = totalGeral || 0;
+            let dp = parseFloat(descPercentEl.value) || 0;
+            let dv = parseFloat(descValorEl.value) || 0;
+
+            if (document.activeElement === descPercentEl) {
+                dv = totalGeral * (dp / 100);
+                descValorEl.value = dv.toFixed(2);
+            } else if (document.activeElement === descValorEl) {
+                dp = totalGeral > 0 ? (dv / totalGeral) * 100 : 0;
+                descPercentEl.value = dp.toFixed(2);
+            }
+
+            let totalFinal = totalGeral - dv;
+            if (totalFinal < 0) totalFinal = 0;
+
+            totalFinalEl.value = totalFinal.toLocaleString('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            });
+        }
+
+        descPercentEl.addEventListener('input', () => atualizarDesconto(ultimoTotalGeral));
+        descValorEl.addEventListener('input', () => atualizarDesconto(ultimoTotalGeral));
+
+        totalFinalEl.addEventListener('input', e => {
+            let n = parseFloat(e.target.value.replace(/[^0-9]/g, '')) / 100;
+            e.target.dataset.valor = n;
+            atualizarDesconto(ultimoTotalGeral);
+        });
+window.addEventListener('load', () => {
+    const salvo = localStorage.getItem(STORAGE_KEY_PRODUTOS);
+    if (salvo) {
+        produtos = JSON.parse(salvo);
+        mostrar(produtos);
+    }
+});
+    
+    </script>
+</body>
+</html>
+
